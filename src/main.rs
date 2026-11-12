@@ -1,6 +1,5 @@
-pub mod wav;
-use wav::wav::DATA;
-use wav::wav::Wav;
+use making_wavs::constants::constants::DATA;
+use making_wavs::wav::wav::Wav;
 fn main() {
     let wav = Wav {
         riff_chunk_size: 8036,
