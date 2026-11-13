@@ -10,9 +10,9 @@ fn main() {
         header_chunk_size: 16,
         wave_format_type: 1,
         channels: 1,
+        block_align: 1,
         data: Vec::from(DATA),
     };
 
-    // println!("{:?}", wav);
-    wav.construct_file("sound.wav");
+    wav.construct_wav_bytes("sound.wav");
 }

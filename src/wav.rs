@@ -1,5 +1,7 @@
 pub mod wav {
-    use crate::constants::constants::{CHUNK_MARKER, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE};
+    use crate::constants::constants::{
+        CHUNK_MARKER, DATA, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE,
+    };
 
     #[derive(Debug)]
     pub struct Wav {
@@ -11,23 +13,38 @@ pub mod wav {
         pub avg_bytes_per_sec: u32,
         pub bits_per_sample: u32,
         pub data_chunk_size: u32,
+        pub block_align: u16,
         pub data: Vec<u8>,
     }
 
     impl Wav {
-        pub fn construct_file(&self, file_name: &str) -> Vec<u8> {
-            // We want this to create a file with file_name
-            // We want to return a list of bytes, which can be
-            // used to create a file with those bytes.
+        pub fn construct_wav_bytes(&self, file_name: &str) -> Vec<u8> {
             let mut bytes: Vec<u8> = Vec::new();
+            let all_bytes = [
+                RIFF.as_bytes(),
+                &self.riff_chunk_size.to_le_bytes(),
+                WAV_HEADER_SIGNATURE.as_bytes(),
+                CHUNK_MARKER.as_bytes(),
+                &self.header_chunk_size.to_le_bytes(),
+                &self.wave_format_type.to_le_bytes(),
+                &self.channels.to_le_bytes(),
+                &self.samples_per_sec.to_le_bytes(),
+                &self.avg_bytes_per_sec.to_le_bytes(),
+                &self.block_align.to_le_bytes(),
+                &self.bits_per_sample.to_le_bytes(),
+                DATA_HEADER.as_bytes(),
+                &self.data_chunk_size.to_le_bytes(),
+                &DATA,
+            ];
 
-            let mut riff_str = Vec::from(RIFF.as_bytes());
-            bytes.append(&mut riff_str);
-            println!("{:?}", bytes);
+            for i in 0..all_bytes.len() {
+                let mut item_vec = Vec::from(all_bytes[i]);
+                bytes.append(&mut item_vec);
+            }
+
+            println!("{:#04X?}", bytes);
+
             bytes
-
-            // self.avg_bytes_per_sec.to_le_bytes()
         }
     }
 }
-// #[derive(Default)]
