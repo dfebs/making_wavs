@@ -14,5 +14,5 @@ fn main() {
         data: Vec::from(DATA),
     };
 
-    wav.construct_wav_bytes("sound.wav");
+    wav.construct_wav_bytes();
 }
