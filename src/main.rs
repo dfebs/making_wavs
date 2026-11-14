@@ -8,8 +8,6 @@ fn main() {
         bits_per_sample: 8,
         data_chunk_size: 8000,
         header_chunk_size: 16,
-        wave_format_type: 1,
-        channels: 1,
         block_align: 1,
         data: Vec::from(DATA),
     };

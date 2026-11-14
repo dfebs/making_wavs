@@ -2,15 +2,13 @@ pub mod test_fixtures;
 
 pub mod wav {
     use crate::constants::constants::{
-        CHUNK_MARKER, DATA, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE,
+        CHANNELS, CHUNK_MARKER, DATA, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE, WAVE_FORMAT_TYPE,
     };
 
     #[derive(Debug)]
     pub struct Wav {
         pub riff_chunk_size: u32,
         pub header_chunk_size: u32,
-        pub wave_format_type: u16,
-        pub channels: u16,
         pub samples_per_sec: u32,
         pub avg_bytes_per_sec: u32,
         pub bits_per_sample: u16,
@@ -28,8 +26,8 @@ pub mod wav {
                 WAV_HEADER_SIGNATURE.as_bytes(),
                 CHUNK_MARKER.as_bytes(),
                 &self.header_chunk_size.to_le_bytes(),
-                &self.wave_format_type.to_le_bytes(),
-                &self.channels.to_le_bytes(),
+                &WAVE_FORMAT_TYPE.to_le_bytes(),
+                &CHANNELS.to_le_bytes(),
                 &self.samples_per_sec.to_le_bytes(),
                 &self.avg_bytes_per_sec.to_le_bytes(),
                 &self.block_align.to_le_bytes(),
@@ -68,8 +66,6 @@ pub mod wav {
                 bits_per_sample: 8,
                 data_chunk_size: 8000,
                 header_chunk_size: 16,
-                wave_format_type: 1,
-                channels: 1,
                 block_align: 1,
                 data: Vec::from(DATA),
             };

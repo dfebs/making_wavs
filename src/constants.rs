@@ -3,6 +3,8 @@ pub mod constants {
     pub const WAV_HEADER_SIGNATURE: &str = "WAVE";
     pub const DATA_HEADER: &str = "data";
     pub const CHUNK_MARKER: &str = "fmt ";
+    pub const WAVE_FORMAT_TYPE: u16 = 1;
+    pub const CHANNELS: u16 = 1;
 
     pub const DATA: [u8; 0x1F40] = [
         0x83, 0x9E, 0xBA, 0xCD, 0xD8, 0xD8, 0xCF, 0xBB, 0xA1, 0x82, 0x64, 0x49, 0x35, 0x28, 0x28,
