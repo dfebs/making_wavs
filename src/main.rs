@@ -6,7 +6,7 @@ use std::io::prelude::*;
 
 fn main() -> std::io::Result<()> {
     let wave_form = WaveForm {
-        wave_type: WaveType::Noise,
+        wave_type: WaveType::Sine(50, 75.0),
     };
 
     let wav = Wav {
@@ -16,11 +16,9 @@ fn main() -> std::io::Result<()> {
         data: wave_form.generate_bytes(),
     };
 
-    let mut file = File::create("custom_noise.wav")?;
+    let mut file = File::create("custom_sine_janky_frequency_test.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 
-    file.write_all(&bytes);
-    println!("The wav was created");
-    Ok(())
+    file.write_all(&bytes)
 }
