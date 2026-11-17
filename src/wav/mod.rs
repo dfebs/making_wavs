@@ -30,15 +30,13 @@ pub mod wav {
                 &self.bits_per_sample.to_le_bytes(),
                 DATA_HEADER.as_bytes(),
                 &self.get_data_chunk_size().to_le_bytes(),
-                &DATA,
+                &self.data,
             ];
 
             for i in 0..all_bytes.len() {
                 let mut item_vec = Vec::from(all_bytes[i]);
                 bytes.append(&mut item_vec);
             }
-
-            println!("{:#04X?}", bytes);
 
             bytes
         }
