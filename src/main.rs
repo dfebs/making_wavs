@@ -5,18 +5,23 @@ use std::fs::File;
 use std::io::prelude::*;
 
 fn main() -> std::io::Result<()> {
+    let samples_per_sec = 44100;
+    let bits_per_sample = 16;
+
     let wave_form = WaveForm {
-        wave_type: WaveType::Sine(50, 75.0),
+        wave_type: WaveType::Sine(130.813, 75.0),
+        samples_per_sec,
+        bits_per_sample,
     };
 
     let wav = Wav {
-        samples_per_sec: 8000,
-        bits_per_sample: 8,
+        samples_per_sec,
+        bits_per_sample,
         header_chunk_size: 16,
         data: wave_form.generate_bytes(),
     };
 
-    let mut file = File::create("custom_sine_janky_frequency_test.wav")?;
+    let mut file = File::create("custom_sine_C_130_813_freq.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 

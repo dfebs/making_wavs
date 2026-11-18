@@ -6,13 +6,15 @@ pub mod wave_form {
         Noise,
         Silence,
         // Use frequency followed by amplitude
-        Sine(u32, f32),
+        Sine(f32, f32),
         Triangle(u32, f32),
         Sawtooth(u32, f32),
     }
 
     pub struct WaveForm {
         pub wave_type: WaveType,
+        pub samples_per_sec: u32,
+        pub bits_per_sample: u16,
     }
 
     impl WaveForm {
@@ -36,12 +38,22 @@ pub mod wave_form {
             output
         }
 
-        fn generate_sine_bytes(&self, frequency: u32, amplitude: f32) -> Vec<u8> {
+        fn generate_sine_bytes(&self, frequency: f32, amplitude: f32) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
-            for i in 0..8000 {
-                output.push(
-                    ((2.0 * PI as f32 * frequency as f32 * i as f32).sin() * amplitude) as u8,
-                );
+            // We may be better off using ms here so that
+            // you can do this with half-seconds (e.g. 1.5 seconds)
+            // For now, total_time_seconds gets rounded down
+            // TODO: MAKE THIS NOT HARDCODED
+            let total_time_seconds: f32 = 1.0;
+            let total_bytes = (self.bits_per_sample as u32 / 8)
+                * self.samples_per_sec
+                * total_time_seconds as u32;
+
+            for i in 0..total_bytes {
+                let current_time = (total_time_seconds * i as f32) / total_bytes as f32;
+                let result =
+                    amplitude as f64 * (2.0 * PI * current_time as f64 * frequency as f64).sin();
+                output.push(result as u8);
             }
             output
         }
