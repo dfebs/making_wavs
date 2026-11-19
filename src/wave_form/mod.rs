@@ -7,6 +7,7 @@ pub mod wave_form {
         Silence,
         // Use frequency followed by amplitude
         Sine(f32, f32),
+        Square(f32, f32),
         Triangle(u32, f32),
         Sawtooth(u32, f32),
     }
@@ -17,11 +18,22 @@ pub mod wave_form {
         pub bits_per_sample: u16,
     }
 
+    pub fn sgn(value: i16) -> i16 {
+        match value {
+            ..0 => -1,
+            0 => 0,
+            0.. => 1,
+        }
+    }
+
     impl WaveForm {
         pub fn generate_bytes(&self) -> Vec<u8> {
             let generated_bytes: Vec<u8> = match self.wave_type {
                 WaveType::Sine(frequency, amplitude) => {
-                    self.generate_sine_bytes(frequency, amplitude)
+                    self.generate_sine_bytes(frequency, amplitude, false)
+                }
+                WaveType::Square(frequency, amplitude) => {
+                    self.generate_sine_bytes(frequency, amplitude, true)
                 }
                 _ => Vec::from([1, 2, 3, 4]),
             };
@@ -38,7 +50,7 @@ pub mod wave_form {
             output
         }
 
-        fn generate_sine_bytes(&self, frequency: f32, amplitude: f32) -> Vec<u8> {
+        fn generate_sine_bytes(&self, frequency: f32, amplitude: f32, square: bool) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             // We may be better off using ms here so that
             // you can do this with half-seconds (e.g. 1.5 seconds)
@@ -57,11 +69,13 @@ pub mod wave_form {
                 let result =
                     amplitude as f64 * (2.0 * PI * current_time as f64 * frequency as f64).sin();
 
-                if i == 0 {
-                    println!("{:?}", result);
-                }
+                let final_result = if square {
+                    amplitude as i16 * sgn(result as i16)
+                } else {
+                    result as i16
+                };
 
-                let mut output_bytes = Vec::from((result as i16).to_le_bytes());
+                let mut output_bytes = Vec::from((final_result).to_le_bytes());
                 output.append(&mut output_bytes);
             }
             output
