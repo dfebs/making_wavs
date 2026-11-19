@@ -9,7 +9,7 @@ fn main() -> std::io::Result<()> {
     let bits_per_sample = 16;
 
     let wave_form = WaveForm {
-        wave_type: WaveType::Sine(130.813, 75.0),
+        wave_type: WaveType::Sine(130.813, 20000.0),
         samples_per_sec,
         bits_per_sample,
     };
@@ -21,7 +21,7 @@ fn main() -> std::io::Result<()> {
         data: wave_form.generate_bytes(),
     };
 
-    let mut file = File::create("custom_sine_C_130_813_freq.wav")?;
+    let mut file = File::create("custom_sine_C_130_813_freq_fixed_probably3.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 

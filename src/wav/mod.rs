@@ -2,7 +2,7 @@ pub mod test_fixtures;
 
 pub mod wav {
     use crate::constants::constants::{
-        CHANNELS, CHUNK_MARKER, DATA, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE, WAVE_FORMAT_TYPE,
+        CHANNELS, CHUNK_MARKER, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE, WAVE_FORMAT_TYPE,
     };
 
     #[derive(Debug)]
