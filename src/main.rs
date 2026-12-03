@@ -9,7 +9,7 @@ fn main() -> std::io::Result<()> {
     let bits_per_sample = 16;
 
     let wave_form = WaveForm {
-        wave_type: WaveType::Triangle(130.813, 10000.0),
+        wave_type: WaveType::Sawtooth(130.813, 10000.0),
         samples_per_sec,
         bits_per_sample,
     };
@@ -22,7 +22,7 @@ fn main() -> std::io::Result<()> {
     };
 
     let mut file =
-        File::create("wav_outputs/custom_triangle_C_130_813_freq.wav")?;
+        File::create("wav_outputs/custom_sawtooth_C_130_813_freq.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 

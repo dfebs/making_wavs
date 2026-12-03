@@ -36,7 +36,10 @@ pub mod wave_form {
                     self.generate_sine_bytes(frequency, amplitude, true)
                 }
                 WaveType::Triangle(frequency, amplitude) => {
-                    self.generate_triangle_bytes(frequency, amplitude, true)
+                    self.generate_triangle_bytes(frequency, amplitude)
+                }
+                WaveType::Sawtooth(frequency, amplitude) => {
+                    self.generate_sawtooth_bytes(frequency, amplitude)
                 }
                 _ => Vec::from([1, 2, 3, 4]),
             };
@@ -94,7 +97,6 @@ pub mod wave_form {
             &self,
             frequency: f32,
             amplitude: f32,
-            square: bool,
         ) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             let period = 1.0 / frequency;
@@ -115,6 +117,37 @@ pub mod wave_form {
                         - (period / 2.0))
                         .abs()
                     - amplitude;
+
+                let final_result = result as i16;
+
+                let mut output_bytes = Vec::from((final_result).to_le_bytes());
+                output.append(&mut output_bytes);
+            }
+            output
+        }
+
+        fn generate_sawtooth_bytes(
+            &self,
+            frequency: f32,
+            amplitude: f32,
+        ) -> Vec<u8> {
+            let mut output: Vec<u8> = Vec::new();
+            let period = 1.0 / frequency;
+            let total_time_seconds: f32 = 1.0;
+
+            // This math might be a bit messy, could be simplified
+            let total_bytes = (self.bits_per_sample as u32 / 8)
+                * self.samples_per_sec
+                * total_time_seconds as u32;
+            let total_samples = total_bytes / (self.bits_per_sample / 8) as u32;
+
+            for i in 0..total_samples {
+                let current_time =
+                    (total_time_seconds * i as f32) / total_samples as f32;
+
+                let result = amplitude
+                    * ((current_time / period)
+                        - (current_time / period).floor());
 
                 let final_result = result as i16;
 
