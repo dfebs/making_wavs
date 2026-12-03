@@ -157,4 +157,84 @@ pub mod wave_form {
             output
         }
     }
+    #[cfg(test)]
+    mod tests {
+        use super::WaveForm;
+        use super::WaveType;
+        use crate::constants::constants::STANDARD_BITS_PER_SAMPLE;
+        use crate::constants::constants::STANDARD_SAMPLES_PER_SECOND;
+        use std::fs;
+
+        fn create_wave_form(wave_type: WaveType) -> WaveForm {
+            WaveForm {
+                wave_type,
+                samples_per_sec: STANDARD_SAMPLES_PER_SECOND,
+                bits_per_sample: STANDARD_BITS_PER_SAMPLE,
+            }
+        }
+
+        fn get_test_file_bytes(file_name: &str) -> Vec<u8> {
+            let bytes: Vec<u8> = match fs::read(file_name) {
+                Err(why) => panic!("{}", why),
+                Ok(bytes) => bytes,
+            };
+
+            bytes
+        }
+
+        #[test]
+        fn makes_sine_wave() {
+            let bytes = get_test_file_bytes(
+                "src/wave_form/test_fixtures/sine_f_130_813_a_10000.wav",
+            );
+            let wave_form = create_wave_form(WaveType::Sine(130.813, 10000.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_triangle_wave() {
+            let bytes = get_test_file_bytes(
+                "src/wave_form/test_fixtures/triangle_f_130_813_a_10000.wav",
+            );
+            let wave_form =
+                create_wave_form(WaveType::Triangle(130.813, 10000.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_square_wave() {
+            let bytes = get_test_file_bytes(
+                "src/wave_form/test_fixtures/square_f_130_813_a_10000.wav",
+            );
+            let wave_form =
+                create_wave_form(WaveType::Square(130.813, 10000.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_sawtooth_wave() {
+            let bytes = get_test_file_bytes(
+                "src/wave_form/test_fixtures/sawtooth_f_130_813_a_10000.wav",
+            );
+            let wave_form =
+                create_wave_form(WaveType::Sawtooth(130.813, 10000.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+    }
 }
