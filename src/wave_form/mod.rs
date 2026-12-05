@@ -56,6 +56,13 @@ pub mod wave_form {
             output
         }
 
+        fn get_total_samples(&self, total_time_seconds: f32) -> u32 {
+            let total_bytes = (self.bits_per_sample as u32 / 8)
+                * self.samples_per_sec
+                * total_time_seconds as u32;
+            total_bytes / (self.bits_per_sample / 8) as u32
+        }
+
         fn generate_sine_bytes(
             &self,
             frequency: f32,
@@ -68,12 +75,7 @@ pub mod wave_form {
             // For now, total_time_seconds gets rounded down
             // TODO: MAKE THIS NOT HARDCODED
             let total_time_seconds: f32 = 1.0;
-
-            // This math might be a bit messy, could be simplified
-            let total_bytes = (self.bits_per_sample as u32 / 8)
-                * self.samples_per_sec
-                * total_time_seconds as u32;
-            let total_samples = total_bytes / (self.bits_per_sample / 8) as u32;
+            let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
                 let current_time =
@@ -101,12 +103,7 @@ pub mod wave_form {
             let mut output: Vec<u8> = Vec::new();
             let period = 1.0 / frequency;
             let total_time_seconds: f32 = 1.0;
-
-            // This math might be a bit messy, could be simplified
-            let total_bytes = (self.bits_per_sample as u32 / 8)
-                * self.samples_per_sec
-                * total_time_seconds as u32;
-            let total_samples = total_bytes / (self.bits_per_sample / 8) as u32;
+            let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
                 let current_time =
@@ -134,12 +131,7 @@ pub mod wave_form {
             let mut output: Vec<u8> = Vec::new();
             let period = 1.0 / frequency;
             let total_time_seconds: f32 = 1.0;
-
-            // This math might be a bit messy, could be simplified
-            let total_bytes = (self.bits_per_sample as u32 / 8)
-                * self.samples_per_sec
-                * total_time_seconds as u32;
-            let total_samples = total_bytes / (self.bits_per_sample / 8) as u32;
+            let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
                 let current_time =
