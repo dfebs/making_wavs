@@ -9,7 +9,7 @@ fn main() -> std::io::Result<()> {
     let bits_per_sample = 16;
 
     let wave_form = WaveForm {
-        wave_type: WaveType::Triangle(130.813, 10000.0),
+        wave_type: WaveType::Triangle(130.813, 10000.0, 1.0),
         samples_per_sec,
         bits_per_sample,
     };

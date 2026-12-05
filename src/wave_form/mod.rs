@@ -5,11 +5,11 @@ pub mod wave_form {
     pub enum WaveType {
         Noise,
         Silence,
-        // Use frequency followed by amplitude
-        Sine(f32, f32),
-        Square(f32, f32),
-        Triangle(f32, f32),
-        Sawtooth(f32, f32),
+        // Use frequency, amplitude, total time in seconds
+        Sine(f32, f32, f32),
+        Square(f32, f32, f32),
+        Triangle(f32, f32, f32),
+        Sawtooth(f32, f32, f32),
     }
 
     pub struct WaveForm {
@@ -29,18 +29,41 @@ pub mod wave_form {
     impl WaveForm {
         pub fn generate_bytes(&self) -> Vec<u8> {
             let generated_bytes: Vec<u8> = match self.wave_type {
-                WaveType::Sine(frequency, amplitude) => {
-                    self.generate_sine_bytes(frequency, amplitude)
+                WaveType::Sine(frequency, amplitude, total_time_seconds) => {
+                    self.generate_sine_bytes(
+                        frequency,
+                        amplitude,
+                        total_time_seconds,
+                    )
                 }
-                WaveType::Square(frequency, amplitude) => {
-                    self.generate_square_bytes(frequency, amplitude)
+
+                WaveType::Square(frequency, amplitude, total_time_seconds) => {
+                    self.generate_square_bytes(
+                        frequency,
+                        amplitude,
+                        total_time_seconds,
+                    )
                 }
-                WaveType::Triangle(frequency, amplitude) => {
-                    self.generate_triangle_bytes(frequency, amplitude)
-                }
-                WaveType::Sawtooth(frequency, amplitude) => {
-                    self.generate_sawtooth_bytes(frequency, amplitude)
-                }
+
+                WaveType::Triangle(
+                    frequency,
+                    amplitude,
+                    total_time_seconds,
+                ) => self.generate_triangle_bytes(
+                    frequency,
+                    amplitude,
+                    total_time_seconds,
+                ),
+
+                WaveType::Sawtooth(
+                    frequency,
+                    amplitude,
+                    total_time_seconds,
+                ) => self.generate_sawtooth_bytes(
+                    frequency,
+                    amplitude,
+                    total_time_seconds,
+                ),
                 _ => Vec::from([1, 2, 3, 4]),
             };
 
@@ -67,13 +90,13 @@ pub mod wave_form {
             &self,
             frequency: f32,
             amplitude: f32,
+            total_time_seconds: f32,
         ) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             // We may be better off using ms here so that
             // you can do this with half-seconds (e.g. 1.5 seconds)
             // For now, total_time_seconds gets rounded down
             // TODO: MAKE THIS NOT HARDCODED
-            let total_time_seconds: f32 = 1.0;
             let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
@@ -94,13 +117,13 @@ pub mod wave_form {
             &self,
             frequency: f32,
             amplitude: f32,
+            total_time_seconds: f32,
         ) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             // We may be better off using ms here so that
             // you can do this with half-seconds (e.g. 1.5 seconds)
             // For now, total_time_seconds gets rounded down
             // TODO: MAKE THIS NOT HARDCODED
-            let total_time_seconds: f32 = 1.0;
             let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
@@ -121,10 +144,10 @@ pub mod wave_form {
             &self,
             frequency: f32,
             amplitude: f32,
+            total_time_seconds: f32,
         ) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             let period = 1.0 / frequency;
-            let total_time_seconds: f32 = 1.0;
             let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
@@ -149,10 +172,10 @@ pub mod wave_form {
             &self,
             frequency: f32,
             amplitude: f32,
+            total_time_seconds: f32,
         ) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             let period = 1.0 / frequency;
-            let total_time_seconds: f32 = 1.0;
             let total_samples = self.get_total_samples(total_time_seconds);
 
             for i in 0..total_samples {
@@ -201,7 +224,8 @@ pub mod wave_form {
             let bytes = get_test_file_bytes(
                 "src/wave_form/test_fixtures/sine_f_130_813_a_10000.wav",
             );
-            let wave_form = create_wave_form(WaveType::Sine(130.813, 10000.0));
+            let wave_form =
+                create_wave_form(WaveType::Sine(130.813, 10000.0, 1.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -214,8 +238,9 @@ pub mod wave_form {
             let bytes = get_test_file_bytes(
                 "src/wave_form/test_fixtures/triangle_f_130_813_a_10000.wav",
             );
+
             let wave_form =
-                create_wave_form(WaveType::Triangle(130.813, 10000.0));
+                create_wave_form(WaveType::Triangle(130.813, 10000.0, 1.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -229,7 +254,7 @@ pub mod wave_form {
                 "src/wave_form/test_fixtures/square_f_130_813_a_10000.wav",
             );
             let wave_form =
-                create_wave_form(WaveType::Square(130.813, 10000.0));
+                create_wave_form(WaveType::Square(130.813, 10000.0, 1.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -243,7 +268,7 @@ pub mod wave_form {
                 "src/wave_form/test_fixtures/sawtooth_f_130_813_a_10000.wav",
             );
             let wave_form =
-                create_wave_form(WaveType::Sawtooth(130.813, 10000.0));
+                create_wave_form(WaveType::Sawtooth(130.813, 10000.0, 1.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
