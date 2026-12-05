@@ -30,10 +30,10 @@ pub mod wave_form {
         pub fn generate_bytes(&self) -> Vec<u8> {
             let generated_bytes: Vec<u8> = match self.wave_type {
                 WaveType::Sine(frequency, amplitude) => {
-                    self.generate_sine_bytes(frequency, amplitude, false)
+                    self.generate_sine_bytes(frequency, amplitude)
                 }
                 WaveType::Square(frequency, amplitude) => {
-                    self.generate_sine_bytes(frequency, amplitude, true)
+                    self.generate_square_bytes(frequency, amplitude)
                 }
                 WaveType::Triangle(frequency, amplitude) => {
                     self.generate_triangle_bytes(frequency, amplitude)
@@ -67,7 +67,6 @@ pub mod wave_form {
             &self,
             frequency: f32,
             amplitude: f32,
-            square: bool,
         ) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
             // We may be better off using ms here so that
@@ -83,11 +82,34 @@ pub mod wave_form {
                 let result = amplitude as f64
                     * (2.0 * PI * current_time as f64 * frequency as f64).sin();
 
-                let final_result = if square {
-                    amplitude as i16 * sgn(result as i16)
-                } else {
-                    result as i16
-                };
+                let final_result = result as i16;
+
+                let mut output_bytes = Vec::from((final_result).to_le_bytes());
+                output.append(&mut output_bytes);
+            }
+            output
+        }
+
+        fn generate_square_bytes(
+            &self,
+            frequency: f32,
+            amplitude: f32,
+        ) -> Vec<u8> {
+            let mut output: Vec<u8> = Vec::new();
+            // We may be better off using ms here so that
+            // you can do this with half-seconds (e.g. 1.5 seconds)
+            // For now, total_time_seconds gets rounded down
+            // TODO: MAKE THIS NOT HARDCODED
+            let total_time_seconds: f32 = 1.0;
+            let total_samples = self.get_total_samples(total_time_seconds);
+
+            for i in 0..total_samples {
+                let current_time =
+                    (total_time_seconds * i as f32) / total_samples as f32;
+                let result = amplitude as f64
+                    * (2.0 * PI * current_time as f64 * frequency as f64).sin();
+
+                let final_result = amplitude as i16 * sgn(result as i16);
 
                 let mut output_bytes = Vec::from((final_result).to_le_bytes());
                 output.append(&mut output_bytes);
