@@ -3,7 +3,7 @@ pub mod wave_form {
     use std::f64::consts::PI;
 
     pub enum WaveType {
-        Noise,
+        Noise(f32),
         Silence,
         // Use frequency, amplitude, total time in seconds
         Sine(f32, f32, f32),
@@ -64,18 +64,30 @@ pub mod wave_form {
                     amplitude,
                     total_time_seconds,
                 ),
+
+                WaveType::Noise(total_time_seconds) => {
+                    self.generate_noise_bytes(total_time_seconds)
+                }
                 _ => Vec::from([1, 2, 3, 4]),
             };
 
             generated_bytes
         }
 
-        fn generate_noise_bytes(&self) -> Vec<u8> {
+        fn generate_noise_bytes(&self, total_time_seconds: f32) -> Vec<u8> {
             let mut output: Vec<u8> = Vec::new();
-            for _ in 0..8000 {
+            let total_samples = 2 * self.get_total_samples(total_time_seconds);
+
+            println!("this is the total samples: {}", total_samples);
+
+            for _ in 0..total_samples {
                 let random_number: u8 = rand::random();
                 output.push(random_number);
             }
+            println!(
+                "this is the number of samples in the final output: {}",
+                output.len()
+            );
             output
         }
 
