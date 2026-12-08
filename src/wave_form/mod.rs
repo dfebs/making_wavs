@@ -4,6 +4,7 @@ pub mod wave_form {
 
     pub enum WaveType {
         Noise(f32),
+        Percussion(f32),
         Silence,
         // Use frequency, amplitude, total time in seconds
         Sine(f32, f32, f32),
@@ -68,6 +69,13 @@ pub mod wave_form {
                 WaveType::Noise(total_time_seconds) => {
                     self.generate_noise_bytes(total_time_seconds)
                 }
+
+                WaveType::Percussion(total_time_seconds) => {
+                    let noise_bytes =
+                        self.generate_noise_bytes(total_time_seconds);
+                    self.generate_percussion_bytes(&noise_bytes)
+                }
+
                 _ => Vec::from([1, 2, 3, 4]),
             };
 
@@ -78,17 +86,45 @@ pub mod wave_form {
             let mut output: Vec<u8> = Vec::new();
             let total_samples = 2 * self.get_total_samples(total_time_seconds);
 
-            println!("this is the total samples: {}", total_samples);
-
             for _ in 0..total_samples {
                 let random_number: u8 = rand::random();
                 output.push(random_number);
             }
-            println!(
-                "this is the number of samples in the final output: {}",
-                output.len()
-            );
             output
+        }
+
+        fn generate_percussion_bytes(&self, waveform_bytes: &[u8]) -> Vec<u8> {
+            let sample_collection: Vec<u16> = waveform_bytes
+                .chunks_exact(2)
+                .into_iter()
+                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                .collect();
+
+            let mut volume_reducer = 0;
+            let mut output_sample_collection: Vec<u16> = Vec::new();
+            for i in 0..sample_collection.len() {
+                let sample = sample_collection[i].checked_sub(volume_reducer);
+                let result = match sample {
+                    Some(value) => value,
+                    None => 0,
+                };
+
+                output_sample_collection.push(result);
+                volume_reducer = match volume_reducer.checked_add(5) {
+                    Some(value) => value,
+                    None => u16::MAX,
+                }
+            }
+
+            let mut final_output: Vec<u8> = Vec::new();
+
+            for i in 0..output_sample_collection.len() {
+                let mut byte_pair: Vec<u8> =
+                    Vec::from(u16::to_le_bytes(output_sample_collection[i]));
+                final_output.append(&mut byte_pair);
+            }
+
+            final_output
         }
 
         fn get_total_samples(&self, total_time_seconds: f32) -> u32 {
