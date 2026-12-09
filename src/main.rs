@@ -9,7 +9,7 @@ fn main() -> std::io::Result<()> {
     let bits_per_sample = 16;
 
     let wave_form = WaveForm {
-        wave_type: WaveType::Percussion(1.0),
+        wave_type: WaveType::HiHatPercussion(1.0),
         samples_per_sec,
         bits_per_sample,
     };
@@ -21,7 +21,7 @@ fn main() -> std::io::Result<()> {
         data: wave_form.generate_bytes(),
     };
 
-    let mut file = File::create("wav_outputs/percussion_attempt2_1_5s.wav")?;
+    let mut file = File::create("wav_outputs/hihat.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 

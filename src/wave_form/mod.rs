@@ -1,10 +1,14 @@
 pub mod wave_form {
     use rand::prelude::*;
+    use rand::rngs::StdRng;
+    use rand::{RngExt, SeedableRng};
     use std::f64::consts::PI;
 
     pub enum WaveType {
         Noise(f32),
-        Percussion(f32),
+        HiHatPercussion(f32),
+        KickPercussion(f32),
+        SnarePercussion(f32),
         Silence,
         // Use frequency, amplitude, total time in seconds
         Sine(f32, f32, f32),
@@ -70,10 +74,30 @@ pub mod wave_form {
                     self.generate_noise_bytes(total_time_seconds)
                 }
 
-                WaveType::Percussion(total_time_seconds) => {
+                WaveType::HiHatPercussion(total_time_seconds) => {
                     let noise_bytes =
                         self.generate_noise_bytes(total_time_seconds);
                     self.generate_percussion_bytes(&noise_bytes)
+                }
+
+                WaveType::KickPercussion(total_time_seconds) => {
+                    let bytes = self.generate_sine_bytes(
+                        60.0,
+                        25000.0,
+                        total_time_seconds,
+                    );
+
+                    self.generate_percussion_bytes(&bytes)
+                }
+
+                WaveType::SnarePercussion(total_time_seconds) => {
+                    let bytes = self.generate_square_bytes(
+                        150.0,
+                        25000.0,
+                        total_time_seconds,
+                    );
+
+                    self.generate_percussion_bytes(&bytes)
                 }
 
                 _ => Vec::from([1, 2, 3, 4]),
@@ -86,33 +110,43 @@ pub mod wave_form {
             let mut output: Vec<u8> = Vec::new();
             let total_samples = 2 * self.get_total_samples(total_time_seconds);
 
+            let mut rng = StdRng::seed_from_u64(45);
+
             for _ in 0..total_samples {
-                let random_number: u8 = rand::random();
+                let random_number: u8 = rng.random();
                 output.push(random_number);
             }
             output
         }
 
         fn generate_percussion_bytes(&self, waveform_bytes: &[u8]) -> Vec<u8> {
-            let sample_collection: Vec<u16> = waveform_bytes
+            let sample_collection: Vec<i16> = waveform_bytes
                 .chunks_exact(2)
                 .into_iter()
-                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
                 .collect();
 
-            let mut volume_reducer = 0;
-            let mut output_sample_collection: Vec<u16> = Vec::new();
+            let mut volume_reducer = 10000;
+            let mut output_sample_collection: Vec<i16> = Vec::new();
             for i in 0..sample_collection.len() {
-                let sample = sample_collection[i].checked_sub(volume_reducer);
-                let result = match sample {
+                let sample =
+                    sample_collection[i].abs().checked_sub(volume_reducer);
+
+                let mut result = match sample {
                     Some(value) => value,
                     None => 0,
                 };
 
+                result = result.clamp(0, sample_collection[i].abs());
+
+                if sample_collection[i] < 0 {
+                    result = -result
+                }
+
                 output_sample_collection.push(result);
                 volume_reducer = match volume_reducer.checked_add(5) {
                     Some(value) => value,
-                    None => u16::MAX,
+                    None => i16::MAX,
                 }
             }
 
@@ -120,7 +154,7 @@ pub mod wave_form {
 
             for i in 0..output_sample_collection.len() {
                 let mut byte_pair: Vec<u8> =
-                    Vec::from(u16::to_le_bytes(output_sample_collection[i]));
+                    Vec::from(i16::to_le_bytes(output_sample_collection[i]));
                 final_output.append(&mut byte_pair);
             }
 
@@ -317,6 +351,42 @@ pub mod wave_form {
             );
             let wave_form =
                 create_wave_form(WaveType::Sawtooth(130.813, 10000.0, 1.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_kick_wave() {
+            let bytes =
+                get_test_file_bytes("src/wave_form/test_fixtures/kick.wav");
+            let wave_form = create_wave_form(WaveType::KickPercussion(1.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_snare_wave() {
+            let bytes =
+                get_test_file_bytes("src/wave_form/test_fixtures/snare.wav");
+            let wave_form = create_wave_form(WaveType::SnarePercussion(1.0));
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_hi_hat_wave() {
+            let bytes =
+                get_test_file_bytes("src/wave_form/test_fixtures/hihat.wav");
+            let wave_form = create_wave_form(WaveType::HiHatPercussion(1.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
