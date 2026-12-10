@@ -9,9 +9,10 @@ fn main() -> std::io::Result<()> {
     let bits_per_sample = 16;
 
     let wave_form = WaveForm {
-        wave_type: WaveType::HiHatPercussion(1.0),
+        wave_type: WaveType::HiHatPercussion,
         samples_per_sec,
         bits_per_sample,
+        total_time_seconds: 1.0,
     };
 
     let wav = Wav {

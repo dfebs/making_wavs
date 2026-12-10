@@ -5,22 +5,23 @@ pub mod wave_form {
     use std::f64::consts::PI;
 
     pub enum WaveType {
-        Noise(f32),
-        HiHatPercussion(f32),
-        KickPercussion(f32),
-        SnarePercussion(f32),
+        Noise,
+        HiHatPercussion,
+        KickPercussion,
+        SnarePercussion,
         Silence,
         // Use frequency, amplitude, total time in seconds
-        Sine(f32, f32, f32),
-        Square(f32, f32, f32),
-        Triangle(f32, f32, f32),
-        Sawtooth(f32, f32, f32),
+        Sine(f32, f32),
+        Square(f32, f32),
+        Triangle(f32, f32),
+        Sawtooth(f32, f32),
     }
 
     pub struct WaveForm {
         pub wave_type: WaveType,
         pub samples_per_sec: u32,
         pub bits_per_sample: u16,
+        pub total_time_seconds: f32,
     }
 
     pub fn sgn(value: i16) -> i16 {
@@ -31,70 +32,70 @@ pub mod wave_form {
         }
     }
 
+    pub fn convert_to_samples(bytes: &[u8]) -> Vec<i16> {
+        bytes
+            .chunks_exact(2)
+            .into_iter()
+            .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+            .collect()
+    }
+
     impl WaveForm {
         pub fn generate_bytes(&self) -> Vec<u8> {
             let generated_bytes: Vec<u8> = match self.wave_type {
-                WaveType::Sine(frequency, amplitude, total_time_seconds) => {
-                    self.generate_sine_bytes(
+                WaveType::Sine(frequency, amplitude) => self
+                    .generate_sine_bytes(
                         frequency,
                         amplitude,
-                        total_time_seconds,
-                    )
-                }
+                        self.total_time_seconds,
+                    ),
 
-                WaveType::Square(frequency, amplitude, total_time_seconds) => {
-                    self.generate_square_bytes(
+                WaveType::Square(frequency, amplitude) => self
+                    .generate_square_bytes(
                         frequency,
                         amplitude,
-                        total_time_seconds,
-                    )
+                        self.total_time_seconds,
+                    ),
+
+                WaveType::Triangle(frequency, amplitude) => self
+                    .generate_triangle_bytes(
+                        frequency,
+                        amplitude,
+                        self.total_time_seconds,
+                    ),
+
+                WaveType::Sawtooth(frequency, amplitude) => self
+                    .generate_sawtooth_bytes(
+                        frequency,
+                        amplitude,
+                        self.total_time_seconds,
+                    ),
+
+                WaveType::Noise => {
+                    self.generate_noise_bytes(self.total_time_seconds)
                 }
 
-                WaveType::Triangle(
-                    frequency,
-                    amplitude,
-                    total_time_seconds,
-                ) => self.generate_triangle_bytes(
-                    frequency,
-                    amplitude,
-                    total_time_seconds,
-                ),
-
-                WaveType::Sawtooth(
-                    frequency,
-                    amplitude,
-                    total_time_seconds,
-                ) => self.generate_sawtooth_bytes(
-                    frequency,
-                    amplitude,
-                    total_time_seconds,
-                ),
-
-                WaveType::Noise(total_time_seconds) => {
-                    self.generate_noise_bytes(total_time_seconds)
-                }
-
-                WaveType::HiHatPercussion(total_time_seconds) => {
+                WaveType::HiHatPercussion => {
                     let noise_bytes =
-                        self.generate_noise_bytes(total_time_seconds);
+                        self.generate_noise_bytes(self.total_time_seconds);
                     self.generate_percussion_bytes(&noise_bytes)
                 }
 
-                WaveType::KickPercussion(total_time_seconds) => {
+                WaveType::KickPercussion => {
                     let bytes = self.generate_sine_bytes(
                         60.0,
                         25000.0,
-                        total_time_seconds,
+                        self.total_time_seconds,
                     );
 
                     self.generate_percussion_bytes(&bytes)
                 }
 
-                WaveType::SnarePercussion(total_time_seconds) => {
+                WaveType::SnarePercussion => {
                     let bytes = self.generate_square_bytes(
                         150.0,
                         25000.0,
-                        total_time_seconds,
+                        self.total_time_seconds,
                     );
 
                     self.generate_percussion_bytes(&bytes)
@@ -120,11 +121,7 @@ pub mod wave_form {
         }
 
         fn generate_percussion_bytes(&self, waveform_bytes: &[u8]) -> Vec<u8> {
-            let sample_collection: Vec<i16> = waveform_bytes
-                .chunks_exact(2)
-                .into_iter()
-                .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
-                .collect();
+            let sample_collection = convert_to_samples(waveform_bytes);
 
             let mut volume_reducer = 10000;
             let mut output_sample_collection: Vec<i16> = Vec::new();
@@ -289,6 +286,7 @@ pub mod wave_form {
                 wave_type,
                 samples_per_sec: STANDARD_SAMPLES_PER_SECOND,
                 bits_per_sample: STANDARD_BITS_PER_SAMPLE,
+                total_time_seconds: 1.0,
             }
         }
 
@@ -306,8 +304,7 @@ pub mod wave_form {
             let bytes = get_test_file_bytes(
                 "src/wave_form/test_fixtures/sine_f_130_813_a_10000.wav",
             );
-            let wave_form =
-                create_wave_form(WaveType::Sine(130.813, 10000.0, 1.0));
+            let wave_form = create_wave_form(WaveType::Sine(130.813, 10000.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -322,7 +319,7 @@ pub mod wave_form {
             );
 
             let wave_form =
-                create_wave_form(WaveType::Triangle(130.813, 10000.0, 1.0));
+                create_wave_form(WaveType::Triangle(130.813, 10000.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -336,7 +333,7 @@ pub mod wave_form {
                 "src/wave_form/test_fixtures/square_f_130_813_a_10000.wav",
             );
             let wave_form =
-                create_wave_form(WaveType::Square(130.813, 10000.0, 1.0));
+                create_wave_form(WaveType::Square(130.813, 10000.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -350,7 +347,7 @@ pub mod wave_form {
                 "src/wave_form/test_fixtures/sawtooth_f_130_813_a_10000.wav",
             );
             let wave_form =
-                create_wave_form(WaveType::Sawtooth(130.813, 10000.0, 1.0));
+                create_wave_form(WaveType::Sawtooth(130.813, 10000.0));
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -362,7 +359,7 @@ pub mod wave_form {
         fn makes_kick_wave() {
             let bytes =
                 get_test_file_bytes("src/wave_form/test_fixtures/kick.wav");
-            let wave_form = create_wave_form(WaveType::KickPercussion(1.0));
+            let wave_form = create_wave_form(WaveType::KickPercussion);
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -374,7 +371,7 @@ pub mod wave_form {
         fn makes_snare_wave() {
             let bytes =
                 get_test_file_bytes("src/wave_form/test_fixtures/snare.wav");
-            let wave_form = create_wave_form(WaveType::SnarePercussion(1.0));
+            let wave_form = create_wave_form(WaveType::SnarePercussion);
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
@@ -386,7 +383,7 @@ pub mod wave_form {
         fn makes_hi_hat_wave() {
             let bytes =
                 get_test_file_bytes("src/wave_form/test_fixtures/hihat.wav");
-            let wave_form = create_wave_form(WaveType::HiHatPercussion(1.0));
+            let wave_form = create_wave_form(WaveType::HiHatPercussion);
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
