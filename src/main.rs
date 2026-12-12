@@ -36,8 +36,91 @@ fn main() -> std::io::Result<()> {
         total_time_seconds: 1.0,
     };
 
-    waveform.apply_interval(&kick_waveform, 0.0, 3.0, 0.5);
-    waveform.apply_interval(&hihat_waveform, 0.25, 2.76, 0.5);
+    let b5_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(987.7666, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+
+    let c5_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(523.2511, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+
+    let d5_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(587.3295, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+
+    let e5_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(659.2551, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+
+    let g5_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(783.9909, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+
+    let a4_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(440.0, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+
+    waveform.apply_interval(&kick_waveform, 0.0, 7.9, 0.5);
+    waveform.apply_interval(&hihat_waveform, 0.25, 7.9, 0.5);
+
+    let mut c_chord_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(523.2511, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+    c_chord_waveform.combine(&e5_waveform, 0.0);
+    c_chord_waveform.combine(&g5_waveform, 0.0);
+
+    let mut chord_2_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(987.7666, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+    chord_2_waveform.combine(&e5_waveform, 0.0);
+    chord_2_waveform.combine(&g5_waveform, 0.0);
+
+    let mut chord_3_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(987.7666, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+    chord_3_waveform.combine(&d5_waveform, 0.0);
+    chord_3_waveform.combine(&g5_waveform, 0.0);
+
+    let mut chord_4_waveform = WaveForm {
+        wave_type: WaveType::Sawtooth(440.0, 10000.0),
+        samples_per_sec,
+        bits_per_sample,
+        total_time_seconds: 1.0,
+    };
+    chord_4_waveform.combine(&c5_waveform, 0.0);
+    chord_4_waveform.combine(&e5_waveform, 0.0);
+
+    waveform.combine(&c_chord_waveform, 0.0);
+    waveform.combine(&chord_2_waveform, 2.0);
+    waveform.combine(&chord_3_waveform, 4.0);
+    waveform.combine(&chord_4_waveform, 6.0);
 
     let wav = Wav {
         samples_per_sec,
@@ -46,7 +129,7 @@ fn main() -> std::io::Result<()> {
         data: waveform.generate_bytes(),
     };
 
-    let mut file = File::create("wav_outputs/fast_boots_new_wave.wav")?;
+    let mut file = File::create("wav_outputs/wip_track.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 
