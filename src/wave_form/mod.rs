@@ -1,5 +1,4 @@
 pub mod wave_form {
-    use rand::prelude::*;
     use rand::rngs::StdRng;
     use rand::{RngExt, SeedableRng};
     use std::f64::consts::PI;
@@ -15,6 +14,7 @@ pub mod wave_form {
         Square(f32, f32),
         Triangle(f32, f32),
         Sawtooth(f32, f32),
+        Custom(Vec<u8>),
     }
 
     pub struct WaveForm {
@@ -32,17 +32,70 @@ pub mod wave_form {
         }
     }
 
-    pub fn convert_to_samples(bytes: &[u8]) -> Vec<i16> {
+    pub fn convert_bytes_to_samples(bytes: &[u8]) -> Vec<i16> {
         bytes
             .chunks_exact(2)
             .into_iter()
             .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
             .collect()
     }
+    pub fn convert_samples_to_bytes(samples: &[i16]) -> Vec<u8> {
+        let mut output: Vec<u8> = Vec::new();
+
+        for i in 0..samples.len() {
+            let mut byte_pair: Vec<u8> =
+                Vec::from(i16::to_le_bytes(samples[i]));
+            output.append(&mut byte_pair);
+        }
+
+        output
+    }
 
     impl WaveForm {
+        pub fn combine(
+            &self,
+            waveform: WaveForm,
+            point_in_time: f32,
+        ) -> WaveForm {
+            // TODO make sure the instance that's calling combine
+            // is longer or equal in time to the receiver
+            let waveform_bytes = waveform.generate_bytes();
+            let waveform_samples = convert_bytes_to_samples(&waveform_bytes);
+
+            let mut self_index =
+                (point_in_time * self.samples_per_sec as f32) as usize;
+            let mut waveform_index = 0;
+
+            let self_bytes = self.generate_bytes();
+            let self_samples = convert_bytes_to_samples(&self_bytes);
+
+            let mut output_samples: Vec<i16> = Vec::new();
+            while self_index < self_samples.len()
+                && waveform_index < waveform_samples.len()
+            {
+                output_samples.push(
+                    waveform_samples[waveform_index]
+                        .saturating_add(self_samples[self_index]),
+                );
+                self_index += 1;
+                waveform_index += 1;
+            }
+
+            let output_waveform_bytes =
+                convert_samples_to_bytes(&output_samples);
+
+            WaveForm {
+                wave_type: WaveType::Custom(output_waveform_bytes),
+                samples_per_sec: 44100,
+                bits_per_sample: 16,
+                total_time_seconds: self.total_time_seconds,
+            }
+        }
+
         pub fn generate_bytes(&self) -> Vec<u8> {
             let generated_bytes: Vec<u8> = match self.wave_type {
+                WaveType::Custom(ref bytes) => bytes.clone(),
+
                 WaveType::Sine(frequency, amplitude) => self
                     .generate_sine_bytes(
                         frequency,
@@ -100,7 +153,6 @@ pub mod wave_form {
 
                     self.generate_percussion_bytes(&bytes)
                 }
-
                 _ => Vec::from([1, 2, 3, 4]),
             };
 
@@ -121,7 +173,7 @@ pub mod wave_form {
         }
 
         fn generate_percussion_bytes(&self, waveform_bytes: &[u8]) -> Vec<u8> {
-            let sample_collection = convert_to_samples(waveform_bytes);
+            let sample_collection = convert_bytes_to_samples(waveform_bytes);
 
             let mut volume_reducer = 10000;
             let mut output_sample_collection: Vec<i16> = Vec::new();
@@ -146,16 +198,7 @@ pub mod wave_form {
                     None => i16::MAX,
                 }
             }
-
-            let mut final_output: Vec<u8> = Vec::new();
-
-            for i in 0..output_sample_collection.len() {
-                let mut byte_pair: Vec<u8> =
-                    Vec::from(i16::to_le_bytes(output_sample_collection[i]));
-                final_output.append(&mut byte_pair);
-            }
-
-            final_output
+            convert_samples_to_bytes(&output_sample_collection)
         }
 
         fn get_total_samples(&self, total_time_seconds: f32) -> u32 {
@@ -387,6 +430,23 @@ pub mod wave_form {
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn combines_wave_forms() {
+            let bytes = get_test_file_bytes(
+                "src/wave_form/test_fixtures/combined_hihat_snare.wav",
+            );
+
+            let wave_form_1 = create_wave_form(WaveType::HiHatPercussion);
+            let wave_form_2 = create_wave_form(WaveType::SnarePercussion);
+
+            let combined_wave_form = wave_form_1.combine(wave_form_2, 0.0);
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = combined_wave_form.generate_bytes();
 
             assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
         }
