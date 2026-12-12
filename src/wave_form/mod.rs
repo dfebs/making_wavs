@@ -128,6 +128,8 @@ pub mod wave_form {
                     self.generate_noise_bytes(self.total_time_seconds)
                 }
 
+                WaveType::Silence => self.generate_silence_bytes(),
+
                 WaveType::HiHatPercussion => {
                     let noise_bytes =
                         self.generate_noise_bytes(self.total_time_seconds);
@@ -153,13 +155,13 @@ pub mod wave_form {
 
                     self.generate_percussion_bytes(&bytes)
                 }
-                _ => Vec::from([1, 2, 3, 4]),
             };
 
             generated_bytes
         }
 
         fn generate_noise_bytes(&self, total_time_seconds: f32) -> Vec<u8> {
+            // Why are we inputting total_time_seconds here if it is a property of WF
             let mut output: Vec<u8> = Vec::new();
             let total_samples = 2 * self.get_total_samples(total_time_seconds);
 
@@ -169,6 +171,18 @@ pub mod wave_form {
                 let random_number: u8 = rng.random();
                 output.push(random_number);
             }
+            output
+        }
+
+        fn generate_silence_bytes(&self) -> Vec<u8> {
+            let mut output: Vec<u8> = Vec::new();
+            let total_samples =
+                2 * self.get_total_samples(self.total_time_seconds);
+
+            for _ in 0..total_samples {
+                output.push(0);
+            }
+
             output
         }
 
@@ -447,6 +461,19 @@ pub mod wave_form {
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = combined_wave_form.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn creates_silence_wave() {
+            let bytes =
+                get_test_file_bytes("src/wave_form/test_fixtures/silence.wav");
+
+            let waveform = create_wave_form(WaveType::Silence);
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = waveform.generate_bytes();
 
             assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
         }
