@@ -87,6 +87,21 @@ pub mod wave_form {
             self.wave_type = WaveType::Custom(output_waveform_bytes);
         }
 
+        pub fn apply_interval(
+            &mut self,
+            waveform: &WaveForm,
+            start_time: f32,
+            stop_time: f32,
+            interval: f32,
+        ) {
+            let mut current_time = start_time;
+
+            while current_time <= stop_time {
+                self.combine(waveform, current_time);
+                current_time += interval
+            }
+        }
+
         pub fn generate_bytes(&self) -> Vec<u8> {
             let generated_bytes: Vec<u8> = match self.wave_type {
                 WaveType::Custom(ref bytes) => bytes.clone(),
@@ -475,19 +490,8 @@ pub mod wave_form {
             let hihat_waveform = create_wave_form(WaveType::HiHatPercussion);
             let kick_waveform = create_wave_form(WaveType::KickPercussion);
 
-            waveform.combine(&kick_waveform, 0.0);
-            waveform.combine(&hihat_waveform, 0.25);
-            waveform.combine(&kick_waveform, 0.5);
-            waveform.combine(&hihat_waveform, 0.75);
-            waveform.combine(&kick_waveform, 1.0);
-            waveform.combine(&hihat_waveform, 1.25);
-            waveform.combine(&kick_waveform, 1.5);
-            waveform.combine(&hihat_waveform, 1.75);
-            waveform.combine(&kick_waveform, 2.0);
-            waveform.combine(&hihat_waveform, 2.25);
-            waveform.combine(&kick_waveform, 2.5);
-            waveform.combine(&hihat_waveform, 2.75);
-            waveform.combine(&kick_waveform, 3.0);
+            waveform.apply_interval(&kick_waveform, 0.0, 3.0, 0.5);
+            waveform.apply_interval(&hihat_waveform, 0.25, 2.76, 0.5);
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = waveform.generate_bytes();

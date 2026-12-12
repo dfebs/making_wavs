@@ -36,19 +36,8 @@ fn main() -> std::io::Result<()> {
         total_time_seconds: 1.0,
     };
 
-    waveform.combine(&kick_waveform, 0.0);
-    waveform.combine(&hihat_waveform, 0.25);
-    waveform.combine(&kick_waveform, 0.5);
-    waveform.combine(&hihat_waveform, 0.75);
-    waveform.combine(&kick_waveform, 1.0);
-    waveform.combine(&hihat_waveform, 1.25);
-    waveform.combine(&kick_waveform, 1.5);
-    waveform.combine(&hihat_waveform, 1.75);
-    waveform.combine(&kick_waveform, 2.0);
-    waveform.combine(&hihat_waveform, 2.25);
-    waveform.combine(&kick_waveform, 2.5);
-    waveform.combine(&hihat_waveform, 2.75);
-    waveform.combine(&kick_waveform, 3.0);
+    waveform.apply_interval(&kick_waveform, 0.0, 3.0, 0.5);
+    waveform.apply_interval(&hihat_waveform, 0.25, 2.76, 0.5);
 
     let wav = Wav {
         samples_per_sec,
@@ -57,7 +46,7 @@ fn main() -> std::io::Result<()> {
         data: waveform.generate_bytes(),
     };
 
-    let mut file = File::create("wav_outputs/fast_boots.wav")?;
+    let mut file = File::create("wav_outputs/fast_boots_new_wave.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 
