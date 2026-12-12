@@ -52,11 +52,7 @@ pub mod wave_form {
     }
 
     impl WaveForm {
-        pub fn combine(
-            &self,
-            waveform: &WaveForm,
-            point_in_time: f32,
-        ) -> WaveForm {
+        pub fn combine(&mut self, waveform: &WaveForm, point_in_time: f32) {
             // TODO make sure the instance that's calling combine
             // is longer or equal in time to the receiver
             let waveform_bytes = waveform.generate_bytes();
@@ -88,12 +84,7 @@ pub mod wave_form {
             let output_waveform_bytes =
                 convert_samples_to_bytes(&output_samples);
 
-            WaveForm {
-                wave_type: WaveType::Custom(output_waveform_bytes),
-                samples_per_sec: 44100,
-                bits_per_sample: 16,
-                total_time_seconds: self.total_time_seconds,
-            }
+            self.wave_type = WaveType::Custom(output_waveform_bytes);
         }
 
         pub fn generate_bytes(&self) -> Vec<u8> {
@@ -458,13 +449,13 @@ pub mod wave_form {
                 "src/wave_form/test_fixtures/combined_hihat_snare.wav",
             );
 
-            let wave_form_1 = create_wave_form(WaveType::HiHatPercussion);
+            let mut wave_form_1 = create_wave_form(WaveType::HiHatPercussion);
             let wave_form_2 = create_wave_form(WaveType::SnarePercussion);
 
-            let combined_wave_form = wave_form_1.combine(&wave_form_2, 0.0);
+            wave_form_1.combine(&wave_form_2, 0.0);
 
             let expected_wave_form_bytes = &bytes[44..];
-            let actual_wave_form_bytes = combined_wave_form.generate_bytes();
+            let actual_wave_form_bytes = wave_form_1.generate_bytes();
 
             assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
         }
@@ -475,7 +466,7 @@ pub mod wave_form {
                 "src/wave_form/test_fixtures/fast_boots.wav",
             );
 
-            let silence_waveform = WaveForm {
+            let mut waveform = WaveForm {
                 wave_type: WaveType::Silence,
                 samples_per_sec: STANDARD_SAMPLES_PER_SECOND,
                 bits_per_sample: STANDARD_BITS_PER_SAMPLE,
@@ -484,35 +475,22 @@ pub mod wave_form {
             let hihat_waveform = create_wave_form(WaveType::HiHatPercussion);
             let kick_waveform = create_wave_form(WaveType::KickPercussion);
 
-            let combined_wave_form =
-                silence_waveform.combine(&kick_waveform, 0.0);
-            let combined_wave_form =
-                combined_wave_form.combine(&hihat_waveform, 0.25);
-            let combined_wave_form =
-                combined_wave_form.combine(&kick_waveform, 0.5);
-            let combined_wave_form =
-                combined_wave_form.combine(&hihat_waveform, 0.75);
-            let combined_wave_form =
-                combined_wave_form.combine(&kick_waveform, 1.0);
-            let combined_wave_form =
-                combined_wave_form.combine(&hihat_waveform, 1.25);
-            let combined_wave_form =
-                combined_wave_form.combine(&kick_waveform, 1.5);
-            let combined_wave_form =
-                combined_wave_form.combine(&hihat_waveform, 1.75);
-            let combined_wave_form =
-                combined_wave_form.combine(&kick_waveform, 2.0);
-            let combined_wave_form =
-                combined_wave_form.combine(&hihat_waveform, 2.25);
-            let combined_wave_form =
-                combined_wave_form.combine(&kick_waveform, 2.5);
-            let combined_wave_form =
-                combined_wave_form.combine(&hihat_waveform, 2.75);
-            let combined_wave_form =
-                combined_wave_form.combine(&kick_waveform, 3.0);
+            waveform.combine(&kick_waveform, 0.0);
+            waveform.combine(&hihat_waveform, 0.25);
+            waveform.combine(&kick_waveform, 0.5);
+            waveform.combine(&hihat_waveform, 0.75);
+            waveform.combine(&kick_waveform, 1.0);
+            waveform.combine(&hihat_waveform, 1.25);
+            waveform.combine(&kick_waveform, 1.5);
+            waveform.combine(&hihat_waveform, 1.75);
+            waveform.combine(&kick_waveform, 2.0);
+            waveform.combine(&hihat_waveform, 2.25);
+            waveform.combine(&kick_waveform, 2.5);
+            waveform.combine(&hihat_waveform, 2.75);
+            waveform.combine(&kick_waveform, 3.0);
 
             let expected_wave_form_bytes = &bytes[44..];
-            let actual_wave_form_bytes = combined_wave_form.generate_bytes();
+            let actual_wave_form_bytes = waveform.generate_bytes();
 
             assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
         }

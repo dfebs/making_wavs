@@ -8,7 +8,7 @@ fn main() -> std::io::Result<()> {
     let samples_per_sec = 44100;
     let bits_per_sample = 16;
 
-    let silence_waveform = WaveForm {
+    let mut waveform = WaveForm {
         wave_type: WaveType::Silence,
         samples_per_sec,
         bits_per_sample,
@@ -36,25 +36,25 @@ fn main() -> std::io::Result<()> {
         total_time_seconds: 1.0,
     };
 
-    let combined_wave_form = silence_waveform.combine(&kick_waveform, 0.0);
-    let combined_wave_form = combined_wave_form.combine(&hihat_waveform, 0.25);
-    let combined_wave_form = combined_wave_form.combine(&kick_waveform, 0.5);
-    let combined_wave_form = combined_wave_form.combine(&hihat_waveform, 0.75);
-    let combined_wave_form = combined_wave_form.combine(&kick_waveform, 1.0);
-    let combined_wave_form = combined_wave_form.combine(&hihat_waveform, 1.25);
-    let combined_wave_form = combined_wave_form.combine(&kick_waveform, 1.5);
-    let combined_wave_form = combined_wave_form.combine(&hihat_waveform, 1.75);
-    let combined_wave_form = combined_wave_form.combine(&kick_waveform, 2.0);
-    let combined_wave_form = combined_wave_form.combine(&hihat_waveform, 2.25);
-    let combined_wave_form = combined_wave_form.combine(&kick_waveform, 2.5);
-    let combined_wave_form = combined_wave_form.combine(&hihat_waveform, 2.75);
-    let combined_wave_form = combined_wave_form.combine(&kick_waveform, 3.0);
+    waveform.combine(&kick_waveform, 0.0);
+    waveform.combine(&hihat_waveform, 0.25);
+    waveform.combine(&kick_waveform, 0.5);
+    waveform.combine(&hihat_waveform, 0.75);
+    waveform.combine(&kick_waveform, 1.0);
+    waveform.combine(&hihat_waveform, 1.25);
+    waveform.combine(&kick_waveform, 1.5);
+    waveform.combine(&hihat_waveform, 1.75);
+    waveform.combine(&kick_waveform, 2.0);
+    waveform.combine(&hihat_waveform, 2.25);
+    waveform.combine(&kick_waveform, 2.5);
+    waveform.combine(&hihat_waveform, 2.75);
+    waveform.combine(&kick_waveform, 3.0);
 
     let wav = Wav {
         samples_per_sec,
         bits_per_sample,
         header_chunk_size: 16,
-        data: combined_wave_form.generate_bytes(),
+        data: waveform.generate_bytes(),
     };
 
     let mut file = File::create("wav_outputs/fast_boots.wav")?;
