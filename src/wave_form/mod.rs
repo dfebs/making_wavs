@@ -1,4 +1,5 @@
 pub mod wave_form {
+    use core::iter::IntoIterator;
     use rand::rngs::StdRng;
     use rand::{RngExt, SeedableRng};
     use std::collections::HashMap;
@@ -7,6 +8,7 @@ pub mod wave_form {
     use crate::constants::constants::{
         STANDARD_BITS_PER_SAMPLE, STANDARD_SAMPLES_PER_SECOND,
     };
+    use crate::wave_form::wave_form;
 
     use std::sync::{LazyLock, Mutex};
 
@@ -72,6 +74,30 @@ pub mod wave_form {
     });
 
     impl WaveForm {
+        pub fn from_chord(
+            notes: Vec<&str>,
+            total_time_seconds: f32,
+            amplitude: f32,
+        ) -> WaveForm {
+            let mut output_waveform = WaveForm {
+                wave_type: WaveType::Silence,
+                total_time_seconds,
+            };
+
+            for note in notes.iter() {
+                let note_waveform = WaveForm {
+                    wave_type: WaveType::Sawtooth(
+                        String::from(*note),
+                        amplitude,
+                    ),
+                    total_time_seconds,
+                };
+                output_waveform.combine(&note_waveform, 0.0);
+            }
+
+            output_waveform
+        }
+
         pub fn combine(&mut self, waveform: &WaveForm, point_in_time: f32) {
             // TODO make sure the instance that's calling combine
             // is longer or equal in time to the receiver
@@ -389,7 +415,7 @@ pub mod wave_form {
         #[test]
         fn makes_sine_wave() {
             let bytes = get_test_file_bytes(
-                "src/wave_form/test_fixtures/sine_f_130_813_a_10000.wav",
+                "src/wave_form/test_fixtures/sine_c3_130_813_a_10000.wav",
             );
             let wave_form =
                 create_wave_form(WaveType::Sine("c3".to_owned(), 10000.0));
@@ -403,7 +429,7 @@ pub mod wave_form {
         #[test]
         fn makes_triangle_wave() {
             let bytes = get_test_file_bytes(
-                "src/wave_form/test_fixtures/triangle_f_130_813_a_10000.wav",
+                "src/wave_form/test_fixtures/triangle_c3_130_813_a_10000.wav",
             );
 
             let wave_form =
@@ -418,7 +444,7 @@ pub mod wave_form {
         #[test]
         fn makes_square_wave() {
             let bytes = get_test_file_bytes(
-                "src/wave_form/test_fixtures/square_f_130_813_a_10000.wav",
+                "src/wave_form/test_fixtures/square_c3_130_813_a_10000.wav",
             );
             let wave_form =
                 create_wave_form(WaveType::Square("c3".to_owned(), 10000.0));
@@ -432,7 +458,7 @@ pub mod wave_form {
         #[test]
         fn makes_sawtooth_wave() {
             let bytes = get_test_file_bytes(
-                "src/wave_form/test_fixtures/sawtooth_f_130_813_a_10000.wav",
+                "src/wave_form/test_fixtures/sawtooth_c3_130_813_a_10000.wav",
             );
             let wave_form =
                 create_wave_form(WaveType::Sawtooth("c3".to_owned(), 10000.0));
@@ -511,6 +537,23 @@ pub mod wave_form {
 
             waveform.apply_interval(&kick_waveform, 0.0, 3.0, 0.5);
             waveform.apply_interval(&hihat_waveform, 0.25, 2.76, 0.5);
+
+            let expected_wave_form_bytes = &bytes[44..];
+            let actual_wave_form_bytes = waveform.generate_bytes();
+
+            assert_eq!(expected_wave_form_bytes, actual_wave_form_bytes);
+        }
+
+        #[test]
+        fn makes_chord() {
+            let bytes =
+                get_test_file_bytes("src/wave_form/test_fixtures/chord.wav");
+
+            let waveform = WaveForm::from_chord(
+                Vec::from(["a4", "c5", "e5"]),
+                1.0,
+                10000.0,
+            );
 
             let expected_wave_form_bytes = &bytes[44..];
             let actual_wave_form_bytes = waveform.generate_bytes();
