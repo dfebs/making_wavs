@@ -2,14 +2,13 @@ pub mod test_fixtures;
 
 pub mod wav {
     use crate::constants::constants::{
-        CHANNELS, CHUNK_MARKER, DATA_HEADER, RIFF, WAV_HEADER_SIGNATURE, WAVE_FORMAT_TYPE,
+        CHANNELS, CHUNK_MARKER, DATA_HEADER, RIFF, STANDARD_BITS_PER_SAMPLE,
+        STANDARD_SAMPLES_PER_SECOND, WAV_HEADER_SIGNATURE, WAVE_FORMAT_TYPE,
     };
 
     #[derive(Debug)]
     pub struct Wav {
         pub header_chunk_size: u32,
-        pub samples_per_sec: u32,
-        pub bits_per_sample: u16,
         pub data: Vec<u8>,
     }
 
@@ -24,10 +23,10 @@ pub mod wav {
                 &self.header_chunk_size.to_le_bytes(),
                 &WAVE_FORMAT_TYPE.to_le_bytes(),
                 &CHANNELS.to_le_bytes(),
-                &self.samples_per_sec.to_le_bytes(),
+                &STANDARD_SAMPLES_PER_SECOND.to_le_bytes(),
                 &self.get_avg_bytes_per_sec().to_le_bytes(),
                 &self.get_block_align().to_le_bytes(),
-                &self.bits_per_sample.to_le_bytes(),
+                &STANDARD_BITS_PER_SAMPLE.to_le_bytes(),
                 DATA_HEADER.as_bytes(),
                 &self.get_data_chunk_size().to_le_bytes(),
                 &self.data,
@@ -46,11 +45,14 @@ pub mod wav {
         }
 
         fn get_avg_bytes_per_sec(&self) -> u32 {
-            CHANNELS as u32 * self.samples_per_sec * self.bits_per_sample as u32 / 8
+            CHANNELS as u32
+                * STANDARD_SAMPLES_PER_SECOND
+                * STANDARD_BITS_PER_SAMPLE as u32
+                / 8
         }
 
         fn get_block_align(&self) -> u16 {
-            CHANNELS * self.bits_per_sample / 8
+            CHANNELS * STANDARD_BITS_PER_SAMPLE / 8
         }
 
         fn get_data_chunk_size(&self) -> u32 {
@@ -67,8 +69,6 @@ pub mod wav {
 
         fn create_generic_wav() -> Wav {
             Wav {
-                samples_per_sec: 8000,
-                bits_per_sample: 8,
                 header_chunk_size: 16,
                 data: Vec::from(DATA),
             }
@@ -77,25 +77,25 @@ pub mod wav {
         #[test]
         fn gets_riff_chunk_size() {
             let wav = create_generic_wav();
-            assert_eq!(wav.get_riff_chunk_size(), 8036);
+            assert_eq!(wav.get_riff_chunk_size(), 88236);
         }
 
         #[test]
         fn gets_avg_bytes_per_sec() {
             let wav = create_generic_wav();
-            assert_eq!(wav.get_avg_bytes_per_sec(), 8000)
+            assert_eq!(wav.get_avg_bytes_per_sec(), 88200)
         }
 
         #[test]
         fn gets_block_align() {
             let wav = create_generic_wav();
-            assert_eq!(wav.get_block_align(), 1)
+            assert_eq!(wav.get_block_align(), 2)
         }
 
         #[test]
         fn gets_data_chunk_size() {
             let wav = create_generic_wav();
-            assert_eq!(wav.get_data_chunk_size(), 8000)
+            assert_eq!(wav.get_data_chunk_size(), 88200)
         }
 
         #[test]
@@ -107,7 +107,8 @@ pub mod wav {
             let bytes = wav.construct_wav_bytes();
 
             assert_eq!(bytes.len(), expected_bytes.len());
-            let is_equal = zip(bytes.clone(), expected_bytes.clone()).all(|(a, b)| a == b);
+            let is_equal =
+                zip(bytes.clone(), expected_bytes.clone()).all(|(a, b)| a == b);
 
             assert!(is_equal)
         }

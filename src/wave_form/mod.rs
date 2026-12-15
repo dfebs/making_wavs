@@ -3,6 +3,10 @@ pub mod wave_form {
     use rand::{RngExt, SeedableRng};
     use std::f64::consts::PI;
 
+    use crate::constants::constants::{
+        STANDARD_BITS_PER_SAMPLE, STANDARD_SAMPLES_PER_SECOND,
+    };
+
     pub enum WaveType {
         Noise,
         HiHatPercussion,
@@ -19,8 +23,6 @@ pub mod wave_form {
 
     pub struct WaveForm {
         pub wave_type: WaveType,
-        pub samples_per_sec: u32,
-        pub bits_per_sample: u16,
         pub total_time_seconds: f32,
     }
 
@@ -59,7 +61,7 @@ pub mod wave_form {
             let waveform_samples = convert_bytes_to_samples(&waveform_bytes);
 
             let intersector =
-                (point_in_time * self.samples_per_sec as f32) as usize;
+                (point_in_time * STANDARD_SAMPLES_PER_SECOND as f32) as usize;
             let mut waveform_index = 0;
 
             let self_bytes = self.generate_bytes();
@@ -226,10 +228,10 @@ pub mod wave_form {
         }
 
         fn get_total_samples(&self, total_time_seconds: f32) -> u32 {
-            let total_bytes = (self.bits_per_sample as u32 / 8)
-                * self.samples_per_sec
+            let total_bytes = (STANDARD_BITS_PER_SAMPLE as u32 / 8)
+                * STANDARD_SAMPLES_PER_SECOND
                 * total_time_seconds as u32;
-            total_bytes / (self.bits_per_sample / 8) as u32
+            total_bytes / (STANDARD_BITS_PER_SAMPLE / 8) as u32
         }
 
         fn generate_sine_bytes(
@@ -344,15 +346,11 @@ pub mod wave_form {
     mod tests {
         use super::WaveForm;
         use super::WaveType;
-        use crate::constants::constants::STANDARD_BITS_PER_SAMPLE;
-        use crate::constants::constants::STANDARD_SAMPLES_PER_SECOND;
         use std::fs;
 
         fn create_wave_form(wave_type: WaveType) -> WaveForm {
             WaveForm {
                 wave_type,
-                samples_per_sec: STANDARD_SAMPLES_PER_SECOND,
-                bits_per_sample: STANDARD_BITS_PER_SAMPLE,
                 total_time_seconds: 1.0,
             }
         }
@@ -483,8 +481,6 @@ pub mod wave_form {
 
             let mut waveform = WaveForm {
                 wave_type: WaveType::Silence,
-                samples_per_sec: STANDARD_SAMPLES_PER_SECOND,
-                bits_per_sample: STANDARD_BITS_PER_SAMPLE,
                 total_time_seconds: 8.0,
             };
             let hihat_waveform = create_wave_form(WaveType::HiHatPercussion);
