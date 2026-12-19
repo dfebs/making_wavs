@@ -24,22 +24,22 @@ fn main() -> std::io::Result<()> {
     waveform.apply_interval(&hihat_waveform, 0.25, 7.9, 0.5);
 
     waveform.combine(
-        &mut WaveForm::from_chord(Vec::from(["c5", "e5", "g5"]), 1.0, 10000.0),
+        &mut WaveForm::from_chord(Vec::from(["a4", "c5", "e5"]), 1.0, 10000.0),
         0.0,
     );
 
     waveform.combine(
-        &mut WaveForm::from_chord(Vec::from(["b5", "e5", "g5"]), 1.0, 10000.0),
+        &mut WaveForm::from_chord(Vec::from(["c5", "e5", "g5"]), 1.0, 10000.0),
         2.0,
     );
 
     waveform.combine(
-        &mut WaveForm::from_chord(Vec::from(["b5", "d5", "g5"]), 1.0, 10000.0),
+        &mut WaveForm::from_chord(Vec::from(["b5", "e5", "g5"]), 1.0, 10000.0),
         4.0,
     );
 
     waveform.combine(
-        &mut WaveForm::from_chord(Vec::from(["a4", "c5", "e5"]), 1.0, 10000.0),
+        &mut WaveForm::from_chord(Vec::from(["b5", "d5", "g5"]), 1.0, 10000.0),
         6.0,
     );
 
@@ -48,7 +48,7 @@ fn main() -> std::io::Result<()> {
         data: waveform.generate_bytes(),
     };
 
-    let mut file = File::create("wav_outputs/chord.wav")?;
+    let mut file = File::create("wav_outputs/wip_song_final_day.wav")?;
 
     let bytes = wav.construct_wav_bytes();
 
