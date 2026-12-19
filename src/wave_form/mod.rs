@@ -61,6 +61,7 @@ pub mod wave_form {
 
     static NOTE_MAP: LazyLock<HashMap<&str, f32>> = LazyLock::new(|| {
         HashMap::from([
+            ("a1", 55.0),
             ("kick", 60.0),
             ("c3", 130.813),
             ("snare", 150.0),
@@ -74,7 +75,7 @@ pub mod wave_form {
     });
 
     impl WaveForm {
-        pub fn from_chord(
+        pub fn from_sawtooth_chord(
             notes: Vec<&str>,
             total_time_seconds: f32,
             amplitude: f32,
@@ -87,6 +88,72 @@ pub mod wave_form {
             for note in notes.iter() {
                 let note_waveform = WaveForm {
                     wave_type: WaveType::Sawtooth(
+                        String::from(*note),
+                        amplitude,
+                    ),
+                    total_time_seconds,
+                };
+                output_waveform.combine(&note_waveform, 0.0);
+            }
+
+            output_waveform
+        }
+
+        pub fn from_sine_chord(
+            notes: Vec<&str>,
+            total_time_seconds: f32,
+            amplitude: f32,
+        ) -> WaveForm {
+            let mut output_waveform = WaveForm {
+                wave_type: WaveType::Silence,
+                total_time_seconds,
+            };
+
+            for note in notes.iter() {
+                let note_waveform = WaveForm {
+                    wave_type: WaveType::Sine(String::from(*note), amplitude),
+                    total_time_seconds,
+                };
+                output_waveform.combine(&note_waveform, 0.0);
+            }
+
+            output_waveform
+        }
+
+        pub fn from_square_chord(
+            notes: Vec<&str>,
+            total_time_seconds: f32,
+            amplitude: f32,
+        ) -> WaveForm {
+            let mut output_waveform = WaveForm {
+                wave_type: WaveType::Silence,
+                total_time_seconds,
+            };
+
+            for note in notes.iter() {
+                let note_waveform = WaveForm {
+                    wave_type: WaveType::Square(String::from(*note), amplitude),
+                    total_time_seconds,
+                };
+                output_waveform.combine(&note_waveform, 0.0);
+            }
+
+            output_waveform
+        }
+
+        pub fn from_triangle_chord(
+            notes: Vec<&str>,
+            total_time_seconds: f32,
+            amplitude: f32,
+        ) -> WaveForm {
+            let mut output_waveform = WaveForm {
+                wave_type: WaveType::Silence,
+                total_time_seconds,
+            };
+
+            for note in notes.iter() {
+                let note_waveform = WaveForm {
+                    wave_type: WaveType::Triangle(
                         String::from(*note),
                         amplitude,
                     ),
@@ -272,10 +339,10 @@ pub mod wave_form {
         }
 
         fn get_total_samples(&self, total_time_seconds: f32) -> u32 {
-            let total_bytes = (STANDARD_BITS_PER_SAMPLE as u32 / 8)
-                * STANDARD_SAMPLES_PER_SECOND
-                * total_time_seconds as u32;
-            total_bytes / (STANDARD_BITS_PER_SAMPLE / 8) as u32
+            let total_bytes = (STANDARD_BITS_PER_SAMPLE as f32 / 8.0)
+                * STANDARD_SAMPLES_PER_SECOND as f32
+                * total_time_seconds as f32;
+            (total_bytes / (STANDARD_BITS_PER_SAMPLE as f32 / 8.0)) as u32
         }
 
         fn generate_sine_bytes(
@@ -549,7 +616,7 @@ pub mod wave_form {
             let bytes =
                 get_test_file_bytes("src/wave_form/test_fixtures/chord.wav");
 
-            let waveform = WaveForm::from_chord(
+            let waveform = WaveForm::from_sawtooth_chord(
                 Vec::from(["a4", "c5", "e5"]),
                 1.0,
                 10000.0,
